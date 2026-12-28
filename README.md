@@ -6,12 +6,11 @@ DNS 引擎、minihttpd 静态 HTTP 服务和一个小启动器融合进同一个
 启动器负责探测网卡和地址、生成启动目录、下载 iPXE 引导文件、写入内置
 `autoexec.ipxe`，并按配置启动 DHCP、TFTP、HTTP 和 DNS。
 
-本项目以 `netbootd_arm64` 参考实现为基础，主要变化：
+主要特点：
 
 - 链接 **musl libc**，不链接 glibc，也不需要 Android 的 bionic；
 - 同一份源码可生成 **x86_64 / x86 (i686) / armhf (ARMv7 hard-float) / arm64**
   四个 Linux 静态目标，每个约 326–409 KiB；
-- 使用 GitHub Actions 做四架构自动编译并上传 artifact（暂时不创建 Release）；
 - 二进制报告 `libc musl`，构建脚本会检查没有 `PT_INTERP` 和 `DT_NEEDED`。
 
 ## 特性
@@ -25,9 +24,9 @@ DNS 引擎、minihttpd 静态 HTTP 服务和一个小启动器融合进同一个
 - **Android**：静态 Linux 二进制可直接放到 Android 的 `/data/local/tmp`，
   root 下运行（绑定 67/69/80 和操作网络接口需要 root）。
 
-## 下载与构建产物
+## 构建产物
 
-GitHub Actions 每次构建会生成以下 artifact：
+`make dist` 会生成以下四个目标：
 
 | 目标 | 产物 | 典型用途 |
 | --- | --- | --- |
@@ -37,7 +36,6 @@ GitHub Actions 每次构建会生成以下 artifact：
 | arm64 | `netbootd-linux-arm64` | 64 位 ARM Linux、多数现代 Android 手机 |
 
 这些文件都是 ELF 静态可执行文件，不依赖目标机器上的 libc 或动态加载器。
-工作流只上传 artifact，不创建 GitHub Release。
 
 ## 源码结构
 
@@ -294,17 +292,6 @@ BUILD_ROOT=/tmp/nbd-build make dist
 MUSL_PACKAGE_DIR=/path/to/musl-debs make dist
 ```
 
-### GitHub Actions
-
-`.github/workflows/build.yml` 在 push、pull request 和手动触发时：
-
-1. 安装交叉 GCC 和对应的 Linux UAPI 头文件；
-2. 分别构建 x86_64、x86、armhf、arm64；
-3. 校验产物；x86_64 额外运行免 root 的冒烟测试；
-4. 用 `actions/upload-artifact` 上传四个二进制。
-
-**工作流不会创建 GitHub Release**。
-
 ## 测试
 
 免 root、只使用回环接口的冒烟测试：
@@ -374,10 +361,9 @@ sudo ./ipxe.linux --net tap,if=nbtap0,mac=52:54:00:12:34:56
 
 ## 许可与致谢
 
-- 本项目整体以 **GPL-2.0-or-later** 发布，见 [`LICENSE`](LICENSE)。
+- 本项目代码（`netbootd.c`、`minihttpd.c`、构建脚本和文档）以
+  **GPL-2.0-or-later** 发布，见 [`LICENSE`](LICENSE)。
 - [dnsmasq](https://thekelleys.org.uk/dnsmasq/doc.html) 2.93 是 Simon Kelley
   等人的作品，采用 GPLv2/GPLv3；源码和原始许可证保留在 `dnsmasq/` 中。
-- `minihttpd` 和启动器来自 `netbootd_arm64` 参考实现，本项目对其做了
-  musl 多架构构建、命名和测试脚本方面的调整。
 - musl libc 采用 MIT 许可证；`vendor/musl/` 中的 Debian 包仅用于提取
   musl 头文件、启动文件和静态库。
