@@ -1,0 +1,51 @@
+# Reference systemd unit for PocketPXE.
+#
+# Example installation:
+#   sudo install -m 0755 dist/pocketpxe-linux-x86_64 /usr/local/sbin/pocketpxe
+#   sudo install -d /etc/pocketpxe
+#   sudo cp pocketpxe.conf.example /etc/pocketpxe/pocketpxe.conf
+#   sudo install -m 0644 pocketpxe.service /etc/systemd/system/pocketpxe.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now pocketpxe.service
+#   journalctl -u pocketpxe.service -f
+#
+# The program runs in the foreground here; do not add --daemon when using
+# systemd. Default ports (67/69/80), interface configuration and the optional
+# iptables NAT rules require root. Relative paths in pocketpxe.conf are
+# resolved against WorkingDirectory.
+
+[Unit]
+Description=PocketPXE static PXE/iPXE boot server
+Documentation=https://github.com/QuiXan/PocketPXE
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/var/lib/pocketpxe
+StateDirectory=pocketpxe
+StateDirectoryMode=0755
+
+# Configuration file is required for this unit. Remove "-c ..." to use the
+# default ./pocketpxe.conf inside WorkingDirectory instead.
+ExecStart=/usr/local/sbin/pocketpxe -c /etc/pocketpxe/pocketpxe.conf
+
+# Foreground supervisor: let systemd send SIGTERM so ip_forward and NAT rules
+# added by PocketPXE are cleaned up.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+# Optional hardening. Review before enabling: NAT and IPv4 forwarding need
+# write access to /proc/sys/net/ipv4/ip_forward and to iptables.
+#NoNewPrivileges=true
+#PrivateTmp=true
+#ProtectHome=true
+#ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
