@@ -42,6 +42,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             make python3 file \
             ${{ matrix.gcc }} ${{ matrix.headers }}
+          if [ "${{ matrix.target }}" != "x86_64" ]; then
+            sudo apt-get install -y --no-install-recommends qemu-user
+          fi
 
       - name: Build static musl binary
         run: make TARGETS=${{ matrix.target }} dist
@@ -60,7 +63,20 @@ jobs:
             echo "ERROR: $bin has DT_NEEDED" >&2
             exit 1
           fi
-          if ! "$bin" --version | grep -q 'libc musl'; then
+
+          case "${{ matrix.target }}" in
+            arm64) runner=qemu-aarch64 ;;
+            armhf) runner=qemu-arm ;;
+            x86)   runner=qemu-i386 ;;
+            *)     runner= ;;
+          esac
+          if [ -n "$runner" ]; then
+            version=$("$runner" "$bin" --version)
+          else
+            version=$("$bin" --version)
+          fi
+          echo "$version"
+          if ! echo "$version" | grep -q 'libc musl'; then
             echo "ERROR: $bin does not report libc musl" >&2
             exit 1
           fi
