@@ -1,6 +1,6 @@
-# netbootd
+# PocketPXE
 
-一个**用 musl 链接的、完全静态的单文件 PXE/iPXE 启动服务器**。它把
+PocketPXE 是一个**用 musl 链接的、完全静态的单文件 PXE/iPXE 启动服务器**。它把
 [dnsmasq](https://thekelleys.org.uk/dnsmasq/doc.html) 2.93 的 DHCP / TFTP /
 DNS 引擎、minihttpd 静态 HTTP 服务和一个小启动器融合进同一个可执行文件。
 启动器负责探测网卡和地址、生成启动目录、下载 iPXE 引导文件、写入内置
@@ -30,18 +30,18 @@ DNS 引擎、minihttpd 静态 HTTP 服务和一个小启动器融合进同一个
 
 | 目标 | 产物 | 典型用途 |
 | --- | --- | --- |
-| x86_64 | `netbootd-linux-x86_64` | 普通 64 位 Linux 主机、服务器 |
-| x86 | `netbootd-linux-x86` | 32 位 x86 Linux |
-| armhf | `netbootd-linux-armhf` | ARMv7 硬浮点 Linux、部分 ARM 设备 |
-| arm64 | `netbootd-linux-arm64` | 64 位 ARM Linux、多数现代 Android 手机 |
+| x86_64 | `pocketpxe-linux-x86_64` | 普通 64 位 Linux 主机、服务器 |
+| x86 | `pocketpxe-linux-x86` | 32 位 x86 Linux |
+| armhf | `pocketpxe-linux-armhf` | ARMv7 硬浮点 Linux、部分 ARM 设备 |
+| arm64 | `pocketpxe-linux-arm64` | 64 位 ARM Linux、多数现代 Android 手机 |
 
 这些文件都是 ELF 静态可执行文件，不依赖目标机器上的 libc 或动态加载器。
 
 ## 源码结构
 
 ```text
-netbootd/
-├── netbootd.c                 # 启动器、配置、网络探测、下载器、NAT/DNS 逻辑
+pocketpxe/
+├── pocketpxe.c                 # 启动器、配置、网络探测、下载器、NAT/DNS 逻辑
 ├── minihttpd.c                # HTTP 服务
 ├── dnsmasq/                   # dnsmasq 2.93 源码（含其许可证）
 ├── autoexec.ipxe              # 内置默认 iPXE 菜单（构建时嵌入）
@@ -53,7 +53,7 @@ netbootd/
 │   └── smoke-test.sh          # 免 root 的本机冒烟测试
 ├── vendor/musl/               # Debian musl 1.2.6-2 包（仅用于构建时取 musl）
 ├── Makefile
-├── netbootd.conf.example
+├── pocketpxe.conf.example
 └── .github/workflows/build.yml
 ```
 
@@ -65,17 +65,17 @@ netbootd/
 
 ```sh
 # 以 root 运行，才能绑定 DHCP 67 / TFTP 69 / HTTP 80 并操作网络接口
-sudo ./dist/netbootd-linux-x86_64
+sudo ./dist/pocketpxe-linux-x86_64
 
 # 也可以指定网卡、启动目录和 HTTP 端口
-sudo ./dist/netbootd-linux-x86_64 -i eth0 -b boot-file -p 8080
+sudo ./dist/pocketpxe-linux-x86_64 -i eth0 -b boot-file -p 8080
 ```
 
 程序默认前台运行，日志打印到终端；Ctrl-C 停止。建议在一个固定目录运行：
 
 ```sh
-mkdir -p /opt/netbootd && cd /opt/netbootd
-sudo /path/to/netbootd-linux-x86_64
+mkdir -p /opt/pocketpxe && cd /opt/pocketpxe
+sudo /path/to/pocketpxe-linux-x86_64
 ```
 
 ### Android
@@ -83,13 +83,13 @@ sudo /path/to/netbootd-linux-x86_64
 把对应架构的二进制推到手机：
 
 ```sh
-adb push dist/netbootd-linux-arm64 /data/local/tmp/netbootd
+adb push dist/pocketpxe-linux-arm64 /data/local/tmp/pocketpxe
 adb shell
 su
-chmod 755 /data/local/tmp/netbootd
+chmod 755 /data/local/tmp/pocketpxe
 mkdir -p /data/local/ipxe
 cd /data/local/ipxe
-/data/local/tmp/netbootd
+/data/local/tmp/pocketpxe
 ```
 
 Android 侧只需要把二进制文件放到可执行目录并以 root 运行。具体地：
@@ -100,7 +100,7 @@ Android 侧只需要把二进制文件放到可执行目录并以 root 运行。
   `boot.ipxe.org` 的 IP 回退；
 - 部分设备 SELinux/内核策略会限制 iptables 或转发，相关功能失败时只打印警告，
   DHCP/TFTP/HTTP 仍继续运行。
-- Android 通常没有 `/etc/passwd`。musl 构建会定义 `NETBOOTD_ROOT_FALLBACK`，
+- Android 通常没有 `/etc/passwd`。musl 构建会定义 `POCKETPXE_ROOT_FALLBACK`，
   让 dnsmasq 在 `getpwnam("root")` 失败时按 uid/gid 0 处理，避免 DHCP/TFTP
   因 `unknown user or group: root` 启动失败。
 
@@ -120,8 +120,8 @@ Android 侧只需要把二进制文件放到可执行目录并以 root 运行。
 
 ## 配置文件
 
-默认读取当前目录的 `netbootd.conf`（不存在就忽略），也可以用 `-c FILE` 指定。
-命令行参数覆盖配置文件。配置示例见 [`netbootd.conf.example`](netbootd.conf.example)。
+默认读取当前目录的 `pocketpxe.conf`（不存在就忽略），也可以用 `-c FILE` 指定。
+命令行参数覆盖配置文件。配置示例见 [`pocketpxe.conf.example`](pocketpxe.conf.example)。
 
 | 配置键 | 命令行 | 默认 | 说明 |
 | --- | --- | --- | --- |
@@ -148,9 +148,9 @@ Android 侧只需要把二进制文件放到可执行目录并以 root 运行。
 | `download` | `--no-download` | `yes` | 是否自动下载缺少的 iPXE 文件 |
 | `ipxe-base-url` | `--ipxe-base-url` | `http://boot.ipxe.org` | iPXE 下载源 |
 | `ipxe-boot-url` | `--ipxe-boot-url` | 空 | iPXE 第二阶段的 bootfile URL；默认用 TFTP `autoexec.ipxe` |
-| `lease-file` | `--lease-file` | `netbootd.leases` | DHCP 租约文件 |
-| `pid-file` | `--pid-file` | `netbootd.pid` | dnsmasq PID 文件 |
-| `log-file` | `--log-file` | `netbootd.log` | 仅 `--daemon` 使用的日志文件 |
+| `lease-file` | `--lease-file` | `pocketpxe.leases` | DHCP 租约文件 |
+| `pid-file` | `--pid-file` | `pocketpxe.pid` | dnsmasq PID 文件 |
+| `log-file` | `--log-file` | `pocketpxe.log` | 仅 `--daemon` 使用的日志文件 |
 | `daemon` | `-D` | `no` | 后台运行 |
 | `quiet` | `-q` | `no` | 不打印 HTTP 逐请求日志 |
 
@@ -159,7 +159,7 @@ Android 侧只需要把二进制文件放到可执行目录并以 root 运行。
 - `--prepare`：完成探测、创建目录、下载、写 autoexec，打印配置后退出。
 - `--check`：在 `--prepare` 基础上调用 dnsmasq 的 `--test` 检查生成的配置。
 - `--gen-config [FILE]`：探测默认网卡/IP/网关并生成配置；省略 FILE 写
-  `./netbootd.conf`，`-` 输出到标准输出。目标文件存在时拒绝覆盖。
+  `./pocketpxe.conf`，`-` 输出到标准输出。目标文件存在时拒绝覆盖。
 - `-c FILE`：指定配置文件。
 - `-h` / `-v`：帮助 / 版本。
 
@@ -180,7 +180,7 @@ Android 侧只需要把二进制文件放到可执行目录并以 root 运行。
 ### 代理模式（默认）
 
 ```sh
-sudo ./netbootd -i eth0
+sudo ./pocketpxe -i eth0
 ```
 
 - 地址仍由原来的路由器分配；本程序只对 PXE/iPXE 客户端补充启动信息。
@@ -191,8 +191,8 @@ sudo ./netbootd -i eth0
 ### 服务器模式
 
 ```sh
-sudo ./netbootd -m server -i eth0
-sudo ./netbootd -m server -i eth0 -r 192.168.3.100,192.168.3.200
+sudo ./pocketpxe -m server -i eth0
+sudo ./pocketpxe -m server -i eth0 -r 192.168.3.100,192.168.3.200
 ```
 
 - 生成 `dhcp-range=START,END,NETMASK,LEASE`，下发网关和 DNS。
@@ -220,10 +220,10 @@ sudo ./netbootd -m server -i eth0 -r 192.168.3.100,192.168.3.200
 
 ```text
 <当前目录>/
-├── netbootd.conf          # 可选
-├── netbootd.leases        # 运行后生成
-├── netbootd.pid           # 运行后生成
-├── netbootd.log           # 仅 --daemon
+├── pocketpxe.conf          # 可选
+├── pocketpxe.leases        # 运行后生成
+├── pocketpxe.pid           # 运行后生成
+├── pocketpxe.log           # 仅 --daemon
 └── boot-file/             # 默认 HTTP/TFTP 根
     ├── autoexec.ipxe      # 内置默认菜单，已存在不覆盖
     ├── ipxe-i386-pcbios.kpxe
@@ -287,7 +287,7 @@ musl headers + libc.a  ──►  编译/链接  ──►  静态 ELF（无 PT_
 
 ```sh
 JOBS=4 make dist
-OUT=/tmp/netbootd-arm64 make TARGETS=arm64 dist
+OUT=/tmp/pocketpxe-arm64 make TARGETS=arm64 dist
 BUILD_ROOT=/tmp/nbd-build make dist
 MUSL_PACKAGE_DIR=/path/to/musl-debs make dist
 ```
@@ -298,7 +298,7 @@ MUSL_PACKAGE_DIR=/path/to/musl-debs make dist
 
 ```sh
 make check
-# 等价于：make TARGETS=x86_64 dist && sh scripts/smoke-test.sh dist/netbootd-linux-x86_64
+# 等价于：make TARGETS=x86_64 dist && sh scripts/smoke-test.sh dist/pocketpxe-linux-x86_64
 ```
 
 它检查 `--prepare`、`--gen-config`、内置 `autoexec.ipxe`、HTTP 200、Range 206、
@@ -313,8 +313,8 @@ sudo ip tuntap add dev nbtap0 mode tap user "$USER"
 sudo ip addr add 10.99.0.1/24 dev nbtap0
 sudo ip link set nbtap0 up
 
-# 以服务器模式运行 netbootd（示例）
-sudo ./dist/netbootd-linux-x86_64 -i nbtap0 -s 10.99.0.1 \
+# 以服务器模式运行 PocketPXE（示例）
+sudo ./dist/pocketpxe-linux-x86_64 -i nbtap0 -s 10.99.0.1 \
   -m server -r 10.99.0.100,10.99.0.150 -g 10.99.0.1 -n 10.99.0.1 \
   --no-nat --no-ip-forward --no-dns-service -p 8080 -b boot --no-download
 
@@ -338,8 +338,8 @@ sudo ./ipxe.linux --net tap,if=nbtap0,mac=52:54:00:12:34:56
 - 其他架构产物可在 `qemu-user` 下运行 `--version`/`--prepare`（见
   [`docs/TESTING.md`](docs/TESTING.md)）。
 - Android 13、arm64-v8a（nova 5i，KernelSU root）上已实际运行 arm64 产物，
-  验证了 `--version`、`--prepare`、HTTP-only 模式，以及默认配置下
-  `wlan0` + DHCP proxy + TFTP + HTTP 80 的服务启动。
+  验证了 `--version`、`--prepare`、HTTP-only 模式；默认配置下 `wlan0` +
+  DHCP proxy + TFTP + HTTP 80 的服务启动也已完成验证（该次启动测试在改名前进行）。
 
 ## 排查
 
@@ -361,7 +361,7 @@ sudo ./ipxe.linux --net tap,if=nbtap0,mac=52:54:00:12:34:56
 
 ## 许可与致谢
 
-- 本项目代码（`netbootd.c`、`minihttpd.c`、构建脚本和文档）以
+- 本项目代码（`pocketpxe.c`、`minihttpd.c`、构建脚本和文档）以
   **GPL-2.0-or-later** 发布，见 [`LICENSE`](LICENSE)。
 - [dnsmasq](https://thekelleys.org.uk/dnsmasq/doc.html) 2.93 是 Simon Kelley
   等人的作品，采用 GPLv2/GPLv3；源码和原始许可证保留在 `dnsmasq/` 中。

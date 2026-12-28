@@ -26,11 +26,11 @@
 
 struct daemon *daemon;
 
-#if defined(__ANDROID__) || defined(NETBOOTD_ROOT_FALLBACK)
+#if defined(__ANDROID__) || defined(POCKETPXE_ROOT_FALLBACK)
 /* Android user builds usually ship an empty /system/etc/passwd.  The
    supplied configuration unconditionally uses "user=root"; resolve root
    explicitly instead of failing startup on getpwnam().  The musl Android
-   build defines NETBOOTD_ROOT_FALLBACK because it targets the Linux ABI
+   build defines POCKETPXE_ROOT_FALLBACK because it targets the Linux ABI
    rather than bionic. */
 static struct passwd *dnsmasq_getpwnam(const char *name)
 {

@@ -51,7 +51,7 @@ jobs:
 
       - name: Check output
         run: |
-          bin=dist/netbootd-linux-${{ matrix.target }}
+          bin=dist/pocketpxe-linux-${{ matrix.target }}
           test -x "$bin"
           file "$bin"
           sha256sum "$bin"
@@ -86,12 +86,12 @@ jobs:
 
       - name: Smoke test (x86_64 only)
         if: matrix.target == 'x86_64'
-        run: sh scripts/smoke-test.sh dist/netbootd-linux-x86_64
+        run: sh scripts/smoke-test.sh dist/pocketpxe-linux-x86_64
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: netbootd-linux-${{ matrix.target }}
-          path: dist/netbootd-linux-${{ matrix.target }}
+          name: pocketpxe-linux-${{ matrix.target }}
+          path: dist/pocketpxe-linux-${{ matrix.target }}
           if-no-files-found: error
           retention-days: 14

@@ -3,7 +3,7 @@
 These are the Debian `musl` and `musl-dev` binary packages for version
 `1.2.6-2` on `amd64`, `i386`, `armhf` and `arm64`.  `scripts/build.sh`
 extracts the headers, startup files and `libc.a` for the selected target and
-links netbootd against them.  The host's glibc headers and startup files are
+links PocketPXE against them.  The host's glibc headers and startup files are
 not used.
 
 Source: Debian archive, `pool/main/m/musl/` (mirrored by

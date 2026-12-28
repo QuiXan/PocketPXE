@@ -3,7 +3,7 @@
 # Sourced by the build scripts.  Read dnsmasq.config and produce the
 # dnsmasq COPTS string (e.g. "-DNO_DHCP6 -DNO_SCRIPT").
 #
-# Requires PROJ to point at the netbootd source tree.
+# Requires PROJ to point at the pocketpxe source tree.
 #
 
 : "${PROJ:?PROJ is not set}"

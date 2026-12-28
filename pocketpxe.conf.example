@@ -1,6 +1,6 @@
-# netbootd configuration
+# PocketPXE configuration
 #
-# By default the program reads ./netbootd.conf if it exists.
+# By default the program reads ./pocketpxe.conf if it exists.
 # Command-line options override this file.  Lines starting with '#' are
 # comments; blank lines and surrounding spaces are ignored.
 #
@@ -81,9 +81,9 @@
 #ipxe-boot-url=http://172.28.0.1:8080/autoexec.ipxe
 
 # Runtime files.  Relative paths are resolved against the current directory.
-#lease-file=netbootd.leases
-#pid-file=netbootd.pid
-#log-file=netbootd.log
+#lease-file=pocketpxe.leases
+#pid-file=pocketpxe.pid
+#log-file=pocketpxe.log
 
 # DHCP server mode: allow IPv4 forwarding and configure NAT/FORWARD rules.
 # If ip_forward is already 1 it is left untouched.  If this program changes

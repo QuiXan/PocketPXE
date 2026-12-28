@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build one static musl netbootd binary.
+# Build one static musl pocketpxe binary.
 #
 # Usage: scripts/build.sh TARGET
 #   TARGET is one of: x86_64 x86 armhf arm64
@@ -9,7 +9,7 @@
 # so the resulting executable is linked against musl, not glibc.
 #
 # Environment:
-#   OUT=FILE             output path (default dist/netbootd-linux-$TARGET)
+#   OUT=FILE             output path (default dist/pocketpxe-linux-$TARGET)
 #   BUILD_ROOT=DIR       scratch directory (default build)
 #   MUSL_PACKAGE_DIR=DIR directory containing the musl .deb files
 #   KEEP_WORK=1          keep the temporary dnsmasq build tree
@@ -65,7 +65,7 @@ MUSL_PACKAGE_DIR=${MUSL_PACKAGE_DIR:-"$PROJ/vendor/musl"}
 BUILD_ROOT=${BUILD_ROOT:-"$PROJ/build"}
 SYSROOT="$BUILD_ROOT/musl-$TARGET"
 WORK="$BUILD_ROOT/work-$TARGET"
-OUT=${OUT:-"$PROJ/dist/netbootd-linux-$TARGET"}
+OUT=${OUT:-"$PROJ/dist/pocketpxe-linux-$TARGET"}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 
 if ! command -v "$REALCC" >/dev/null 2>&1; then
@@ -141,7 +141,7 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 cp -a "$PROJ/dnsmasq"/. "$WORK"/
 rm -rf "$WORK/.git" "$WORK/.gitmodules"
-cp "$PROJ/netbootd.c" "$PROJ/minihttpd.c" "$WORK"/
+cp "$PROJ/pocketpxe.c" "$PROJ/minihttpd.c" "$WORK"/
 python3 "$PROJ/scripts/embed_autoexec.py" \
     "$PROJ/autoexec.ipxe" "$WORK/default_autoexec.h"
 make -C "$WORK" clean >/dev/null 2>&1 || true
@@ -186,8 +186,8 @@ LDFLAGS="-static -no-pie -s -Wl,--gc-sections -Wl,--build-id=none $PAGE_CFLAGS"
 
 # shellcheck disable=SC2086
 "$WRAPPER" $COMMON_CFLAGS -I"$WORK" \
-    -DIPXE_DNSMASQ_VERSION="\"$DVER\"" -DNETBOOTD_MUSL=1 \
-    -c "$WORK/netbootd.c" -o "$WORK/netbootd.o"
+    -DIPXE_DNSMASQ_VERSION="\"$DVER\"" -DPOCKETPXE_MUSL=1 \
+    -c "$WORK/pocketpxe.c" -o "$WORK/pocketpxe.o"
 # shellcheck disable=SC2086
 "$WRAPPER" $COMMON_CFLAGS -Dmain=minihttpd_main \
     -c "$WORK/minihttpd.c" -o "$WORK/minihttpd.o"
@@ -198,7 +198,7 @@ make -C "$WORK" -j"$JOBS" \
     CFLAGS="$COMMON_CFLAGS -Dmain=dnsmasq_main" \
     COPTS="$DNSMASQ_COPTS" \
     LDFLAGS="$LDFLAGS" \
-    LIBS="$WORK/netbootd.o $WORK/minihttpd.o"
+    LIBS="$WORK/pocketpxe.o $WORK/minihttpd.o"
 
 mkdir -p "$(dirname "$OUT")"
 cp "$WORK/src/dnsmasq" "$OUT"

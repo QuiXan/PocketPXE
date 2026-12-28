@@ -5,5 +5,5 @@
 *.log
 *.pid
 *.leases
-/netbootd.conf
+/pocketpxe.conf
 __pycache__/

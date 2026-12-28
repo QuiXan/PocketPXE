@@ -25,13 +25,13 @@ make -j4 dist
 | arm64 | 418112 | ELF64 AArch64 | 无 PT_INTERP、无 DT_NEEDED |
 
 x86_64 的 `ldd` 输出 `not a dynamic executable`。四个产物执行
-`--version` 均输出 `netbootd 3.0.0 (dnsmasq 2.93 + minihttpd, libc musl)`。
+`--version` 均输出 `PocketPXE 3.0.0 (dnsmasq 2.93 + minihttpd, libc musl)`。
 arm64 的 LOAD 段对齐为 `0x4000`（16 KiB），适配 16 KiB 页大小的 Android。
 
 ## 2. 本机冒烟测试
 
 ```sh
-sh scripts/smoke-test.sh dist/netbootd-linux-x86_64
+sh scripts/smoke-test.sh dist/pocketpxe-linux-x86_64
 ```
 
 结果：`PASS: prepare, gen-config, HTTP 200/206/404, HEAD`。
@@ -46,9 +46,9 @@ sh scripts/smoke-test.sh dist/netbootd-linux-x86_64
 ## 3. qemu-user 跨架构运行
 
 ```sh
-qemu-aarch64 dist/netbootd-linux-arm64 --version
-qemu-arm     dist/netbootd-linux-armhf --version
-qemu-i386    dist/netbootd-linux-x86 --version
+qemu-aarch64 dist/pocketpxe-linux-arm64 --version
+qemu-arm     dist/pocketpxe-linux-armhf --version
+qemu-i386    dist/pocketpxe-linux-x86 --version
 ```
 
 三种非宿主架构均能输出版本，并在临时目录中以 `-i lo --no-dhcp --no-tftp --http`
@@ -63,26 +63,26 @@ sudo ip tuntap add dev nbtap0 mode tap user "$USER"
 sudo ip addr add 10.99.0.1/24 dev nbtap0
 sudo ip link set nbtap0 up
 
-sudo ./dist/netbootd-linux-x86_64 -i nbtap0 -s 10.99.0.1 \
+sudo ./dist/pocketpxe-linux-x86_64 -i nbtap0 -s 10.99.0.1 \
   -m server -r 10.99.0.100,10.99.0.150 -g 10.99.0.1 -n 10.99.0.1 \
   --no-nat --no-ip-forward --no-dns-service -p 8080 -b boot --no-download
 
-sudo ./ipxe.linux --net tap,if=nbtap0,mac=52:54:00:12:34:56
+sudo ./ipxe.linux --net tap,if=nbtap0,mac=52:54:00:12:34:57
 ```
 
 `ipxe.linux` 来自 `http://boot.ipxe.org/x86_64-linux/ipxe.linux`（2.0.0+）。
-服务端使用测试用 `autoexec.ipxe`，内容为输出 `NETBOOTD_AUTOEXEC_OK` 和网络参数。
+服务端使用测试用 `autoexec.ipxe`，内容为输出 `POCKETPXE_AUTOEXEC_OK` 和网络参数。
 
 观察到的关键输出：
 
 ```text
-net0: 10.99.0.111/255.255.255.0 gw 10.99.0.1
+net0: 10.99.0.112/255.255.255.0 gw 10.99.0.1
 Next server: 10.99.0.1
 Filename: autoexec.ipxe
 tftp://10.99.0.1/autoexec.ipxe... ok
-NETBOOTD_AUTOEXEC_OK
+POCKETPXE_AUTOEXEC_OK
 platform=linux buildarch=x86_64
-ip=10.99.0.111 gw=10.99.0.1 dns=10.99.0.1
+ip=10.99.0.112 gw=10.99.0.1 dns=10.99.0.1
 ```
 
 说明：官方 Linux 版 iPXE 会发送 iPXE user-class，所以 DHCP 下发的是第二阶段
@@ -94,28 +94,30 @@ ip=10.99.0.111 gw=10.99.0.1 dns=10.99.0.1
 设备：nova 5i（GLK-AL00），Android 13，arm64-v8a，KernelSU（root）。
 
 ```sh
-adb push dist/netbootd-linux-arm64 /data/local/tmp/netbootd
+adb push dist/pocketpxe-linux-arm64 /data/local/tmp/pocketpxe
 adb shell
 su
-chmod 755 /data/local/tmp/netbootd
-/data/local/tmp/netbootd --version
+chmod 755 /data/local/tmp/pocketpxe
+/data/local/tmp/pocketpxe --version
 ```
 
 结果：
 
 - `--version` 输出 `libc musl`；`file` 识别为 `ELF executable, 64-bit LSB arm64, static, stripped`；
-- 在 `/data/local/tmp/netbootd-test` 中 `--prepare` 成功创建 `boot/autoexec.ipxe`；
-- 用 `-i lo --no-dhcp --no-tftp --http -p 18080 -B 127.0.0.1` 启动 HTTP-only，
+- 在 `/data/local/tmp/pocketpxe-test` 中 `--prepare` 成功创建 `boot/autoexec.ipxe`；
+- 用 `-i lo --no-dhcp --no-tftp --http -p 18082 -B 127.0.0.1` 启动 HTTP-only，
   经 `adb forward` 从电脑请求得到 200/206/404；
-- 不带参数直接运行时选择 `wlan0`、`192.168.1.22/24`，启动 DHCP proxy、TFTP 和
-  HTTP 80，dnsmasq 正常启动并绑定接口。
+- 改名为 PocketPXE 后复测了上述 `--version`、`--prepare` 和 HTTP-only 项目；
+  不带参数直接运行时选择 `wlan0`、`192.168.1.22/24` 并启动 DHCP proxy、TFTP
+  和 HTTP 80 的验证是在同名源文件的改名前版本上完成，改名后没有再次占用
+  手机上正在测试的 67/69/80 端口。
 
 Android 测试中发现的问题及修复：
 
 - 现象：dnsmasq 启动时报 `[core] unknown user or group: root`，只有 HTTP 子进程继续运行。
-- 原因：Android 通常没有 `/etc/passwd`；参考实现只在 `__ANDROID__` 下启用 root
+- 原因：Android 通常没有 `/etc/passwd`；dnsmasq 只在 `__ANDROID__` 下启用 root
   回退，而 musl Linux 构建不会定义 `__ANDROID__`。
-- 修复：增加编译开关 `NETBOOTD_ROOT_FALLBACK`，在 `getpwnam("root")` 失败时
+- 修复：增加编译开关 `POCKETPXE_ROOT_FALLBACK`，在 `getpwnam("root")` 失败时
   按 uid/gid 0 处理；构建脚本为 dnsmasq 定义该开关。修复后 DHCP proxy 和 TFTP
   正常启动。
 

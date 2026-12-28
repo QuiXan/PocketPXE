@@ -1,9 +1,9 @@
 /*
- * netbootd - one static binary for a PXE/iPXE boot server.
+ * PocketPXE - one static binary for a PXE/iPXE boot server.
  *
  * It embeds the unmodified dnsmasq DHCP/TFTP/PXE engine and the minihttpd
  * HTTP server, then adds a small launcher which:
- *   - reads netbootd.conf and command-line options,
+ *   - reads pocketpxe.conf and command-line options,
  *   - selects a network interface, IPv4 address, netmask and gateway,
  *   - creates boot-file/ and boot-file/os/,
  *   - downloads the standard iPXE boot files when they are missing,
@@ -60,11 +60,11 @@
 #  define IPXE_DNSMASQ_VERSION "2.93"
 #endif
 
-#define NETBOOTD_VERSION "3.0.0"
-#ifdef NETBOOTD_MUSL
-#  define NETBOOTD_LIBC "musl"
+#define POCKETPXE_VERSION "3.0.0"
+#ifdef POCKETPXE_MUSL
+#  define POCKETPXE_LIBC "musl"
 #else
-#  define NETBOOTD_LIBC "unknown"
+#  define POCKETPXE_LIBC "unknown"
 #endif
 #define MAX_DNSMASQ_ARGS 128
 #define MAX_CLI_OPTS 64
@@ -518,9 +518,9 @@ static void config_defaults(void)
     copy_string(cfg.dhcp_range, sizeof(cfg.dhcp_range), "auto");
     copy_string(cfg.lease_time, sizeof(cfg.lease_time), "12h");
     copy_string(cfg.base_url, sizeof(cfg.base_url), "http://boot.ipxe.org");
-    copy_string(cfg.lease_file, sizeof(cfg.lease_file), "netbootd.leases");
-    copy_string(cfg.pid_file, sizeof(cfg.pid_file), "netbootd.pid");
-    copy_string(cfg.log_file, sizeof(cfg.log_file), "netbootd.log");
+    copy_string(cfg.lease_file, sizeof(cfg.lease_file), "pocketpxe.leases");
+    copy_string(cfg.pid_file, sizeof(cfg.pid_file), "pocketpxe.pid");
+    copy_string(cfg.log_file, sizeof(cfg.log_file), "pocketpxe.log");
     copy_string(cfg.dns_service, sizeof(cfg.dns_service), "auto");
     copy_string(cfg.dns_upstream, sizeof(cfg.dns_upstream), "auto");
 }
@@ -840,8 +840,8 @@ static int load_config_file(const char *path)
 
 static void print_version(void)
 {
-    printf("netbootd %s (dnsmasq %s + minihttpd, libc %s)\n",
-           NETBOOTD_VERSION, IPXE_DNSMASQ_VERSION, NETBOOTD_LIBC);
+    printf("PocketPXE %s (dnsmasq %s + minihttpd, libc %s)\n",
+           POCKETPXE_VERSION, IPXE_DNSMASQ_VERSION, POCKETPXE_LIBC);
 }
 
 static void print_usage(FILE *out, const char *prog)
@@ -860,7 +860,7 @@ static void print_usage(FILE *out, const char *prog)
         "      --http-root DIR      HTTP root (empty: boot-dir)\n"
         "  -p, --http-port PORT     HTTP port (default: 80)\n"
         "  -B, --http-bind ADDR     HTTP bind address (default: server IP)\n"
-        "  -c, --config FILE        config file (default: ./netbootd.conf)\n"
+        "  -c, --config FILE        config file (default: ./pocketpxe.conf)\n"
         "      --dhcp / --no-dhcp   enable / disable DHCP (default: enabled)\n"
         "      --tftp / --no-tftp   enable / disable TFTP (default: enabled)\n"
         "      --http / --no-http   enable / disable HTTP (default: enabled)\n"
@@ -886,7 +886,7 @@ static void print_usage(FILE *out, const char *prog)
         "      --prepare            prepare files, print config, exit\n"
         "      --check              prepare files and validate dnsmasq config\n"
         "      --gen-config [FILE]  detect NIC/IP and write config\n"
-        "                           (default: netbootd.conf, '-' = stdout)\n"
+        "                           (default: pocketpxe.conf, '-' = stdout)\n"
         "  -h, --help               show this help\n"
         "  -v, --version            show version\n",
         prog);
@@ -1034,7 +1034,7 @@ static int parse_cli(int argc, char **argv, const char **config_path)
                      strcmp(argv[i + 1], "-") == 0))
                     val = argv[++i];
                 gen_config_mode = 1;
-                gen_config_path = (val && *val) ? val : "netbootd.conf";
+                gen_config_path = (val && *val) ? val : "pocketpxe.conf";
             } else if (strcmp(namebuf, "dhcp") == 0 ||
                        strcmp(namebuf, "no-dhcp") == 0 ||
                        strcmp(namebuf, "tftp") == 0 ||
@@ -2721,7 +2721,7 @@ static int download_http_get_builtin(const char *url, const char *dest)
     snprintf(req, sizeof(req),
              "GET %s HTTP/1.1\r\n"
              "Host: %s\r\n"
-             "User-Agent: netbootd/" NETBOOTD_VERSION "\r\n"
+             "User-Agent: PocketPXE/" POCKETPXE_VERSION "\r\n"
              "Accept: */*\r\n"
              "Connection: close\r\n\r\n",
              u.path, hostport);
@@ -3316,7 +3316,7 @@ static int download_external(const char *url, const char *dest)
     static const char py_script[] =
         "import sys,urllib.request\n"
         "u,o=sys.argv[1],sys.argv[2]\n"
-        "req=urllib.request.Request(u,headers={'User-Agent':'netbootd'})\n"
+        "req=urllib.request.Request(u,headers={'User-Agent':'PocketPXE'})\n"
         "with urllib.request.urlopen(req,timeout=30) as r, open(o,'wb') as f:\n"
         "    while True:\n"
         "        b=r.read(65536)\n"
@@ -3625,7 +3625,7 @@ static void argf(struct dnsmasq_args *a, const char *fmt, ...)
 static void build_dnsmasq_args(struct dnsmasq_args *a)
 {
     memset(a, 0, sizeof(*a));
-    argf(a, "netbootd");
+    argf(a, "pocketpxe");
     argf(a, "-k"); /* stay in the foreground; this launcher supervises both */
     argf(a, "--conf-file=/dev/null");
     if (res.dns_service_active) {
@@ -3699,8 +3699,8 @@ static void build_dnsmasq_args(struct dnsmasq_args *a)
 static void print_summary(const struct dnsmasq_args *a)
 {
     mnotice(LOG_CORE,
-            "================ netbootd %s ================",
-            NETBOOTD_VERSION);
+            "================ PocketPXE %s ================",
+            POCKETPXE_VERSION);
     mnotice(LOG_CORE, "interface: %s  server: %s/%s  network: %s",
             res.iface_name, res.server_str, res.mask_str, res.network_str);
     if (cfg.dhcp) {
@@ -4029,8 +4029,8 @@ static int write_generated_config(const char *path)
         }
     }
 
-    fprintf(out, "# Generated by netbootd %s --gen-config\n",
-            NETBOOTD_VERSION);
+    fprintf(out, "# Generated by PocketPXE %s --gen-config\n",
+            POCKETPXE_VERSION);
     fprintf(out, "# detected: interface=%s server=%s/%s network=%s\n",
             res.iface_name, res.server_str, res.mask_str, res.network_str);
     fprintf(out, "# Relative paths are resolved against the current directory;\n");
@@ -4104,8 +4104,8 @@ int main(int argc, char **argv)
         if (load_config_file(config_path) < 0)
             return 1;
     } else if (!gen_config_mode &&
-               access("netbootd.conf", F_OK) == 0) {
-        if (load_config_file("netbootd.conf") < 0)
+               access("pocketpxe.conf", F_OK) == 0) {
+        if (load_config_file("pocketpxe.conf") < 0)
             return 1;
     }
 

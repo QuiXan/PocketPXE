@@ -1,12 +1,12 @@
 #!/bin/sh
-# Host-side smoke test for one built netbootd binary.
+# Host-side smoke test for one built pocketpxe binary.
 #
 # It only uses loopback and a high HTTP port, so it does not need root and
 # does not touch the machine's network configuration.
 set -eu
 
 PROJ=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-BIN=${1:?usage: $0 path/to/netbootd-linux-x86_64}
+BIN=${1:?usage: $0 path/to/pocketpxe-linux-x86_64}
 case "$BIN" in
     /*) ;;
     *) BIN=$(CDPATH= cd -- "$(dirname -- "$BIN")" && pwd)/$(basename -- "$BIN") ;;
@@ -17,7 +17,7 @@ if [ ! -x "$BIN" ]; then
 fi
 
 PORT=${SMOKE_PORT:-18080}
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/netbootd-smoke.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/pocketpxe-smoke.XXXXXX")
 PID=
 cleanup() {
     if [ -n "${PID:-}" ]; then

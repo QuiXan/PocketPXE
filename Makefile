@@ -1,4 +1,4 @@
-# netbootd - static musl multi-architecture PXE/iPXE boot server
+# PocketPXE - static musl multi-architecture PXE/iPXE boot server
 #
 #   make dist                 build all four Linux targets
 #   make TARGETS="arm64" dist build only selected targets
@@ -13,13 +13,13 @@ BUILD_DIR := build
 
 all: dist
 
-dist: $(addprefix $(DIST_DIR)/netbootd-linux-,$(TARGETS))
+dist: $(addprefix $(DIST_DIR)/pocketpxe-linux-,$(TARGETS))
 
-$(DIST_DIR)/netbootd-linux-%:
+$(DIST_DIR)/pocketpxe-linux-%:
 	sh scripts/build.sh $*
 
-check: $(DIST_DIR)/netbootd-linux-x86_64
-	sh scripts/smoke-test.sh $(DIST_DIR)/netbootd-linux-x86_64
+check: $(DIST_DIR)/pocketpxe-linux-x86_64
+	sh scripts/smoke-test.sh $(DIST_DIR)/pocketpxe-linux-x86_64
 
 clean:
 	rm -rf $(BUILD_DIR) $(DIST_DIR)

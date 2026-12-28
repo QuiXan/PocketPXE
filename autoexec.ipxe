@@ -1,7 +1,7 @@
 #!ipxe
 
 :start
-menu iPXE Boot Menu
+menu PocketPXE Boot Menu
 item --gap -- -------------------------------------------
 item netboot   netboot.xyz        [needs internet]
 item --gap -- -------------------------------------------
