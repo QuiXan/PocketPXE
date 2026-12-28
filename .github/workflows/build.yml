@@ -1,0 +1,78 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: linux-${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64
+            gcc: gcc-x86-64-linux-gnu
+            headers: linux-libc-dev-amd64-cross
+          - target: x86
+            gcc: gcc-i686-linux-gnu
+            headers: linux-libc-dev-i386-cross
+          - target: armhf
+            gcc: gcc-arm-linux-gnueabihf
+            headers: linux-libc-dev-armhf-cross
+          - target: arm64
+            gcc: gcc-aarch64-linux-gnu
+            headers: linux-libc-dev-arm64-cross
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross compiler and Linux UAPI headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 file \
+            ${{ matrix.gcc }} ${{ matrix.headers }}
+
+      - name: Build static musl binary
+        run: make TARGETS=${{ matrix.target }} dist
+
+      - name: Check output
+        run: |
+          bin=dist/netbootd-linux-${{ matrix.target }}
+          test -x "$bin"
+          file "$bin"
+          sha256sum "$bin"
+          if readelf -l "$bin" | grep -q INTERP; then
+            echo "ERROR: $bin has PT_INTERP" >&2
+            exit 1
+          fi
+          if readelf -d "$bin" | grep -q NEEDED; then
+            echo "ERROR: $bin has DT_NEEDED" >&2
+            exit 1
+          fi
+          if ! "$bin" --version | grep -q 'libc musl'; then
+            echo "ERROR: $bin does not report libc musl" >&2
+            exit 1
+          fi
+
+      - name: Smoke test (x86_64 only)
+        if: matrix.target == 'x86_64'
+        run: sh scripts/smoke-test.sh dist/netbootd-linux-x86_64
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: netbootd-linux-${{ matrix.target }}
+          path: dist/netbootd-linux-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 14

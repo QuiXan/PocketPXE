@@ -1,0 +1,9 @@
+/build/
+/dist/
+*.o
+*.part
+*.log
+*.pid
+*.leases
+/netbootd.conf
+__pycache__/

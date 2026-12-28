@@ -1,0 +1,46 @@
+#!ipxe
+
+:start
+menu iPXE Boot Menu
+item --gap -- -------------------------------------------
+item netboot   netboot.xyz        [needs internet]
+item --gap -- -------------------------------------------
+item local     boot local disk / return to firmware
+item shutdown  power off
+item reboot    reboot
+item setup     reboot to firmware setup
+item --gap -- -------------------------------------------
+item shell     iPXE shell
+item --gap -- -------------------------------------------
+item --gap -- IP   ${net0/ip}
+item --gap -- GW   ${net0/gateway}
+item --gap -- DNS  ${net0/dns}
+item --gap -- PLAT  ${platform} / ${buildarch}
+item --gap -- -------------------------------------------
+
+choose --default local --timeout 60000 target && goto ${target}
+goto start
+
+:netboot
+chain --autofree https://boot.netboot.xyz || goto failed
+
+:shell
+shell
+goto start
+
+:local
+sanboot --no-describe --drive 0x80
+
+:shutdown
+poweroff
+
+:reboot
+reboot
+
+:setup
+reboot --setup
+
+:failed
+echo FAILED errno=${errno} ${errstr}
+sleep 5
+goto start

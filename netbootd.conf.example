@@ -1,0 +1,107 @@
+# netbootd configuration
+#
+# By default the program reads ./netbootd.conf if it exists.
+# Command-line options override this file.  Lines starting with '#' are
+# comments; blank lines and surrounding spaces are ignored.
+#
+# All keys below are shown with their built-in defaults.  Uncomment and edit
+# the ones you need.
+
+# Network interface.  "auto" prefers the system default-route interface when
+# it has a usable IPv4 subnet (at least /30); otherwise the first usable
+# non-loopback interface is used.
+#interface=auto
+
+# Server IPv4 address.  "auto" uses the selected interface's address.
+#server-ip=auto
+
+# Independent service switches.  At least one of dhcp/tftp/http must be on.
+#dhcp=yes
+#tftp=yes
+#http=yes
+
+# DHCP mode (only used when dhcp=yes):
+#   proxy  - do not assign addresses; the existing router assigns them and
+#            this server only supplies PXE/iPXE boot information.
+#   server - assign addresses from dhcp-range (router DHCP should be off).
+#dhcp-mode=proxy
+
+# DHCP server range.  "auto" picks a range inside the interface subnet,
+# excluding the server IP and gateway.  In server mode it can also be set
+# explicitly as START,END, for example 192.168.3.100,192.168.3.200.
+#dhcp-range=auto
+
+# DHCP lease time (server mode).
+#lease-time=12h
+
+# DHCP gateway and DNS server.  "auto" uses the upstream gateway when one is
+# known; if there is no upstream gateway, server mode advertises the server
+# IP as gateway/DNS.
+#gateway=auto
+#dns=auto
+
+# Built-in DNS service (DHCP server mode only).
+#   auto - start when the DHCP-advertised DNS is this host and port 53 is free
+#   yes  - try to start even if DHCP advertises another DNS
+#   no   - never start the built-in DNS service
+# If UDP/TCP port 53 is already in use, the built-in service is skipped with a
+# warning.
+#dns-service=auto
+
+# Upstream DNS for the built-in DNS service.
+#   auto             - system DNS, then system gateway, then 8.8.8.8
+#   1.1.1.1,8.8.8.8  - explicit comma-separated IPv4 addresses
+#dns-upstream=auto
+
+# HTTP static server (minihttpd) listening port and bind address.
+#http-port=80
+#http-bind=auto
+
+# Shared default directory.  This is used for boot-file/autoexec.ipxe,
+# downloaded iPXE files and boot-file/os/ when the roots below are empty.
+# Relative paths are resolved against the current directory; absolute paths
+# are used as-is.
+#boot-dir=boot-file
+
+# Independent roots.  Leave empty to use boot-dir.
+#   tftp-root: directory served by TFTP (empty = boot-dir)
+#   http-root: directory served by HTTP (empty = boot-dir)
+# Auto-generated iPXE files and autoexec.ipxe go to tftp-root when TFTP is
+# enabled, otherwise to http-root when HTTP is enabled, otherwise to boot-dir.
+#tftp-root=
+#http-root=
+
+# Download missing iPXE files from the official download host.
+#download=yes
+#ipxe-base-url=http://boot.ipxe.org
+
+# For the iPXE second stage, a TFTP filename ("autoexec.ipxe") is used by
+# default.  If the client cannot reach the TFTP server, you can point this at
+# an HTTP URL served by this program's HTTP service instead, for example:
+#ipxe-boot-url=http://172.28.0.1:8080/autoexec.ipxe
+
+# Runtime files.  Relative paths are resolved against the current directory.
+#lease-file=netbootd.leases
+#pid-file=netbootd.pid
+#log-file=netbootd.log
+
+# DHCP server mode: allow IPv4 forwarding and configure NAT/FORWARD rules.
+# If ip_forward is already 1 it is left untouched.  If this program changes
+# it, the original value is restored on exit.  NAT rules are also removed on
+# exit.  nat-interface=auto uses the system egress interface.
+#ip-forward=yes
+#nat=yes
+#nat-interface=auto
+
+# Extra switches, equivalent to --daemon and --quiet.
+#daemon=no
+#quiet=no
+
+# Example standalone DHCP server on 192.168.3.0/24:
+#dhcp=yes
+#tftp=yes
+#http=yes
+#dhcp-mode=server
+#dhcp-range=192.168.3.100,192.168.3.200
+#gateway=192.168.3.1
+#dns=192.168.3.1
